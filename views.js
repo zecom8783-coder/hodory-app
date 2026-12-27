@@ -1,8 +1,8 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
-  buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey } from './core.js';
+  buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum } from './core.js';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
-const dt = s => s ? String(s).split('-').reverse().join('/') : '—';
+const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
 const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
 const avatar = (n) => `<span class="avatar">${esc(fmt.initials(n))}</span>`;
 

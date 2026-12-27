@@ -1,6 +1,6 @@
 // ===== Hodory Golopal — employee side (login, punch, history, requests, payslip) =====
 import { store, sb, fmt, esc, $, $$, toast, modal, buildSessions, shiftFor, lateMinutes,
-  monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG } from './core.js';
+  monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, arNum } from './core.js';
 
 const QKEY = 'hodory_punch_queue';
 const IKEY = 'hodory_install';
@@ -256,7 +256,7 @@ export const history = {
       const mins = list.reduce((a, s) => a + (s.mins || 0), 0);
       const open = list.some(s => s.open);
       return `<div class="day-row">
-        <div class="dr-head"><b>${fmt.weekday(day + 'T00:00:00')} ${day.split('-').reverse().join('/')}</b>
+        <div class="dr-head"><b>${fmt.weekday(day + 'T00:00:00')} ${arNum(day.split('-').reverse().join('/'))}</b>
         <span class="${open ? 'warn' : ''}">${mins ? fmt.dur(mins) : (open ? 'مفتوح' : '—')}</span></div>
         <div class="dr-body">${list.map(s => `<span class="chip">${s.inTs ? fmt.time(s.inTs) : '—'} → ${s.outTs ? fmt.time(s.outTs) : '…'}</span>`).join('')}</div>
       </div>`;

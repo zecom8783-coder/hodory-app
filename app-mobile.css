@@ -136,3 +136,6 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);overflow-x:hi
   .menu-btn{display:none!important}
   .view{padding:18px 22px}
 }
+
+/* dates inside table cells must wrap, never clip their start */
+.view td.num, .view td.small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.6}

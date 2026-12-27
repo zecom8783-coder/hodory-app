@@ -148,25 +148,28 @@ export async function loadAll() {
 }
 
 /* ---------------- formatting ---------------- */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+export const arNum = v => String(v).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 export const fmt = {
   pad: n => String(n).padStart(2, '0'),
   dateKey(d) { const x = new Date(d); return `${x.getFullYear()}-${fmt.pad(x.getMonth() + 1)}-${fmt.pad(x.getDate())}`; },
-  time(d) { const x = new Date(d); return `${fmt.pad(x.getHours())}:${fmt.pad(x.getMinutes())}`; },
-  timeSec(d) { const x = new Date(d); return `${fmt.pad(x.getHours())}:${fmt.pad(x.getMinutes())}:${fmt.pad(x.getSeconds())}`; },
-  dayMonth(d) { const x = new Date(d); return `${x.getDate()} ${AR_MONTHS[x.getMonth()]}`; },
-  fullDate(d) { const x = new Date(d); return `${AR_DAYS[x.getDay()]} ${x.getDate()} ${AR_MONTHS[x.getMonth()]} ${x.getFullYear()}`; },
-  monthLabel(ym) { const [y, m] = ym.split('-'); return `${AR_MONTHS[+m - 1]} ${y}`; },
+  time(d) { const x = new Date(d); return arNum(`${fmt.pad(x.getHours())}:${fmt.pad(x.getMinutes())}`); },
+  timeSec(d) { const x = new Date(d); return arNum(`${fmt.pad(x.getHours())}:${fmt.pad(x.getMinutes())}:${fmt.pad(x.getSeconds())}`); },
+  dayMonth(d) { const x = new Date(d); return `${arNum(x.getDate())} ${AR_MONTHS[x.getMonth()]}`; },
+  fullDate(d) { const x = new Date(d); return `${AR_DAYS[x.getDay()]} ${arNum(x.getDate())} ${AR_MONTHS[x.getMonth()]} ${arNum(x.getFullYear())}`; },
+  monthLabel(ym) { const [y, m] = ym.split('-'); return `${AR_MONTHS[+m - 1]} ${arNum(y)}`; },
   weekday(d) { return AR_DAYS[new Date(d).getDay()]; },
   dur(mins) {
     if (mins == null || isNaN(mins)) return '—';
     const m = Math.max(0, Math.round(mins));
     const h = Math.floor(m / 60), mm = m % 60;
-    return h ? `${h}س ${fmt.pad(mm)}د` : `${mm}د`;
+    return arNum(h ? `${h}س ${fmt.pad(mm)}د` : `${mm}د`);
   },
-  hours(mins) { return (Math.round((mins / 60) * 10) / 10).toFixed(1); },
+  hours(mins) { return arNum((Math.round((mins / 60) * 10) / 10).toFixed(1)); },
   money(n) {
     if (n == null || isNaN(n)) return '—';
     return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' ج';
