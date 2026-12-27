@@ -1,9 +1,15 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
-  buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum } from './core.js';
+  buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
 const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
+const suggestPass = () => {
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ', a='abcdefghijkmnpqrstuvwxyz', d='23456789';
+  const pick = s => s[Math.floor(Math.random()*s.length)];
+  return pick(A)+pick(A)+pick(a)+pick(a)+pick(a)+pick(d)+pick(d)+pick(d)+'!';
+};
 const avatar = (n) => `<span class="avatar">${esc(fmt.initials(n))}</span>`;
 
 function emptyState(msg, icon = '📭') {
@@ -294,7 +300,12 @@ export const employees = {
             </div>
             <div class="rc-line"><span class="muted small">${esc(siteName(w.site_id))} · ${esc(w.trade || '—')}</span></div>
             <div class="rc-line"><b>${w.monthly_wage ? fmt.money(w.monthly_wage) : '—'}</b><span class="muted small">شهري</span></div>
-            <div class="rc-actions"><button class="btn btn-ghost btn-sm" data-open="${w.id}">تفاصيل</button></div>
+            <div class="rc-actions">
+              <button class="btn btn-ghost btn-sm" data-open="${w.id}">تفاصيل</button>
+              ${workerHasLogin(w.id)
+                ? pill('الحساب مفعّل', 'ok')
+                : `<button class="btn btn-primary btn-sm" data-provision="${w.id}">تفعيل الحساب</button>`}
+            </div>
           </div>`;
         }).join('') : emptyState('مفيش موظفين مطابقين', '👥')}
       </div>
@@ -311,7 +322,8 @@ export const employees = {
             <td>${esc(w.trade || '—')}</td>
             <td class="num">${w.monthly_wage ? fmt.money(w.monthly_wage) : '—'}</td>
             <td>${status}</td>
-            <td class="row-actions"><button class="btn btn-ghost btn-sm" data-open="${w.id}">تفاصيل</button></td>
+            <td class="row-actions"><button class="btn btn-ghost btn-sm" data-open="${w.id}">تفاصيل</button>
+              ${workerHasLogin(w.id) ? pill('الحساب مفعّل', 'ok') : `<button class="btn btn-primary btn-sm" data-provision="${w.id}">تفعيل الحساب</button>`}</td>
           </tr>`;
         }).join('')}</tbody></table>` : emptyState('مفيش موظفين مطابقين', '👥')}
       </div>
@@ -321,6 +333,32 @@ export const employees = {
   mount(root) {
     const st = employees.state, rerender = () => document.dispatchEvent(new CustomEvent('rerender'));
     $('#e-site', root).onchange = e => { st.site = e.target.value; rerender(); };
+    $$('[data-provision]', root).forEach(b => b.onclick = async ev => {
+      ev.stopPropagation();
+      const w = workerById(b.dataset.provision);
+      if (!w) return;
+      const pass = window.prompt(`كلمة مرور الموظف ${w.name}\nهيدخل بيها هو بكوده. اكتبها أو استخدم المقترحة:`, suggestPass());
+      if (!pass) return;
+      if (pass.length < 6) { toast('كلمة المرور قصيرة، ٦ حروف على الأقل', true); return; }
+      b.disabled = true; b.textContent = 'جارٍ التفعيل...';
+      try {
+        const r = await provisionEmployee(w, pass);
+        const m = modal({
+          title: 'تم تفعيل الحساب',
+          body: `<p>ابعت البيانات دي للموظف، وهو يدخل بيها من شاشة «موظف»:</p>
+            <div class="rc-line"><span class="muted small">كود الشركة</span><b>${esc(store.company?.join_code || '')}</b></div>
+            <div class="rc-line"><span class="muted small">كود الموظف</span><b>${esc(w.code || '')}</b></div>
+            <div class="rc-line"><span class="muted small">كلمة المرور</span><b>${esc(r.password)}</b></div>
+            <p class="small muted">لو الموظف نسي كلمة المرور، فعّل حسابه تاني بكلمة جديدة من نفس الزرار.</p>`,
+          footer: `<button class="btn btn-primary" data-ok>تم</button>`
+        });
+        m.root.querySelector('[data-ok]').onclick = () => { m.close(); rerender(); };
+        toast('تم تفعيل حساب ' + w.name);
+      } catch (e) {
+        toast(e.message || 'التفعيل فشل', true);
+        b.disabled = false; b.textContent = 'تفعيل الحساب';
+      }
+    });
     let t; $('#e-q', root).oninput = e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); rerender(); }, 250); };
     $('#e-add', root).onclick = addEmployee;
     $$('[data-open]', root).forEach(b => b.onclick = (e) => { e.stopPropagation(); openWorker(b.dataset.open); });

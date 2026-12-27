@@ -23,6 +23,7 @@ export const store = {
   requests: [],
   shifts: [],
   activity: [],
+  members: [],
   loadedAt: null,
   geminiKey: localStorage.getItem(LS.gemini) || ''
 };
@@ -138,6 +139,8 @@ export async function loadAll() {
   ]);
   const since = new Date(Date.now() - 75 * 864e5).toISOString();
   const punches = await sb.rest(`punches?select=*&company_id=eq.${cid}&ts=gte.${since}&order=ts.desc&limit=5000`);
+  const memAll = await sb.rest(`members?select=user_id,role,worker_id&company_id=eq.${cid}&limit=1000`).catch(() => []);
+  store.members = memAll || [];
   store.sites = sites || [];
   store.workers = workers || [];
   store.requests = requests || [];
@@ -145,6 +148,84 @@ export async function loadAll() {
   store.punches = punches || [];
   store.activity = [];
   store.loadedAt = new Date();
+}
+
+/* ---------------- employee provisioning ----------------
+   Creates an employee login from the manager side and writes the members row
+   the employee needs to see their own data. The employee session is used only
+   as a local value: it is never written to storage, and the manager's session
+   is restored before anything else happens. */
+const randomPass = () => {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', a = 'abcdefghijkmnpqrstuvwxyz', d = '23456789';
+  let s = '';
+  for (let i = 0; i < 3; i++) s += A[Math.floor(Math.random() * A.length)];
+  for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)];
+  for (let i = 0; i < 3; i++) s += d[Math.floor(Math.random() * d.length)];
+  return s + '!';
+};
+
+export const employeeEmail = (code, join) => `${code}.${join}@hodory.app`;
+
+export async function provisionEmployee(worker, password) {
+  const join = store.company?.join_code;
+  const cid = store.company?.id;
+  if (!join || !cid) throw new Error('مفيش بيانات شركة');
+  if (!worker?.code) throw new Error('الموظف مالوش كود');
+  const email = employeeEmail(worker.code, join);
+  const manager = store.session;
+  let empId = null;
+  let memberWritten = false;
+  try {
+    // step 1: activate (manager session). "already exists" is fine, carry on.
+    const ar = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/employee-activate`, {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ join, code: worker.code, password })
+    });
+    const aj = await ar.json().catch(() => ({}));
+    const already = /exist|already|مسجل|مفعّل/i.test(JSON.stringify(aj || {}));
+    if (!ar.ok && !already) throw new Error('التفعيل فشل: ' + (aj.error || aj.message || ar.status));
+
+    // step 2: sign in as the employee with a plain fetch, so the app session is untouched
+    const tr = await fetch(`${CONFIG.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'apikey': CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const tj = await tr.json().catch(() => ({}));
+    if (!tr.ok || !tj.user?.id) throw new Error('دخول الموظف فشل: ' + (tj.error_description || tj.msg || tr.status));
+    empId = tj.user.id;
+
+    // step 3: write the members row with the manager's session (never the employee's)
+    const mr = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/members`, {
+      method: 'POST',
+      headers: { ...authHeaders(), 'Prefer': 'resolution=ignore-duplicates,return=representation' },
+      body: JSON.stringify({ user_id: empId, company_id: cid, role: 'employee', worker_id: worker.id })
+    });
+    const mj = await mr.json().catch(() => ({}));
+    if (!mr.ok) throw new Error('تسجيل الموظف في الشركة فشل: ' + (mj.message || mr.status));
+    memberWritten = true;
+
+    const mem = await sb.rest(`members?select=user_id,role,worker_id&company_id=eq.${cid}&limit=1000`).catch(() => []);
+    store.members = mem || [];
+    return { email, password, userId: empId };
+  } catch (e) {
+    // rollback: remove a members row we wrote, and make sure the manager is still the session
+    if (memberWritten && empId) {
+      await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/members?user_id=eq.${empId}&company_id=eq.${cid}`, {
+        method: 'DELETE', headers: authHeaders()
+      }).catch(() => {});
+    }
+    store.session = manager;
+    if (manager) localStorage.setItem(LS.session, JSON.stringify(manager));
+    throw e;
+  } finally {
+    store.session = manager;
+    if (manager) localStorage.setItem(LS.session, JSON.stringify(manager));
+  }
+}
+
+export function workerHasLogin(workerId) {
+  return (store.members || []).some(m => m.worker_id === workerId);
 }
 
 /* ---------------- formatting ---------------- */
