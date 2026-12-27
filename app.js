@@ -1,7 +1,7 @@
 // ===== Hodory Golopal — app shell (role gate, login, router) =====
-import { store, sb, loadAll, fmt, $, $$, toast, CONFIG, setGeminiKey } from './core.js?v=17';
-import * as M from './views.js?v=17';
-import * as E from './employee.js?v=17';
+import { store, sb, loadAll, fmt, $, $$, toast, CONFIG, setGeminiKey } from './core.js?v=18';
+import * as M from './views.js?v=18';
+import * as E from './employee.js?v=18';
 
 const MANAGER_VIEWS = {
   dashboard: M.dashboard, attendance: M.attendance, employees: M.employees, sites: M.sites,

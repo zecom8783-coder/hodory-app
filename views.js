@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=17';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=18';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
@@ -332,7 +332,7 @@ export const activity = {
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       const m = modal({
         title: 'تم تنزيل النسخة',
-        body: `<p>نزّلنا ملف اسمه <b>${esc(name)}</b> على الجهاز.</p>
+        body: `<p>نزّلنا ملف اسمه <bdi dir="ltr" style="font-weight:800">${esc(name)}</bdi> على الجهاز.</p>
           <p class="small muted">جواه: بيانات الشركة، ${fmt.num((store.workers || []).length)} موظف، ${fmt.num((store.sites || []).length)} موقع،
           ${fmt.num((store.punches || []).length)} بصمة، ${fmt.num((store.requests || []).length)} طلب، و${fmt.num((store.activity || []).length)} حركة من السجل.
           الملف بيتبني من بيانات الشركة اللي على السيرفر وقت التنزيل.</p>`,
