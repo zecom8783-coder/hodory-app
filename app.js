@@ -128,6 +128,11 @@ async function boot() {
     }
     throw e;
   }
+  // the role is decided by the membership row, not by which form was used or by a reload
+  if (store.member && store.member.role) {
+    store.mode = (store.member.role === 'employee') ? 'employee' : 'manager';
+    try { localStorage.setItem('hodory_mode', store.mode); } catch (_) {}
+  }
   // employees: make sure their own worker row is present even if RLS narrows the list
   if (isEmp() && !store.workers.find(w => w.id === store.member?.worker_id)) {
     try {
