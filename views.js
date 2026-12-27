@@ -189,6 +189,27 @@ export const attendance = {
       </tr>`;
     }).join('');
 
+    const cards = sessions.map(s => {
+      const w = workerById(s.worker_id);
+      const lm = lateMinutes(s);
+      const dur = s.mins != null ? fmt.dur(s.mins)
+        : (s.open ? fmt.dur(Math.round((Date.now() - new Date(s.inTs)) / 60000)) + ' (مفتوح)' : '—');
+      return `<div class="req-card">
+        <div class="rc-top">
+          <div class="name-cell">${avatar(w?.name)}<div><div>${esc(w?.name || '—')}</div>
+            <div class="small muted">كود ${esc(w?.code || '—')} · ${esc(siteName(s.site_id))}</div></div></div>
+          ${s.open ? pill('لم ينصرف', 'info') : (s.outTs ? pill('انصرف', 'mute') : pill('ناقص', 'bad'))}
+        </div>
+        <div class="att-times">
+          <span>حضور<b>${s.inTs ? fmt.time(s.inTs) : '—'}</b></span>
+          <span>انصراف<b>${s.outTs ? fmt.time(s.outTs) : '—'}</b></span>
+          <span>المدة<b>${dur}</b></span>
+        </div>
+        ${lm > 0 ? `<div class="att-foot">${pill('متأخر ' + arNum(lm) + ' دقيقة', 'warn')}</div>`
+          : (s.inTs ? `<div class="att-foot">${pill('في الموعد', 'ok')}</div>` : '')}
+      </div>`;
+    }).join('');
+
     const totalMin = sessions.reduce((a, s) => a + (s.mins || 0), 0);
     return `
     <div class="card">
@@ -206,7 +227,10 @@ export const attendance = {
         <div><b>${fmt.num(sessions.filter(s => lateMinutes(s) > 0).length)}</b>متأخر</div>
         <div><b>${fmt.hours(totalMin)}</b>ساعة عمل مسجّلة</div>
       </div>
-      <div class="table-wrap" style="margin-top:14px">
+      <div class="req-cards">
+        ${sessions.length ? cards : emptyState('مفيش سجلات حضور في اليوم ده', '📅')}
+      </div>
+      <div class="table-wrap only-wide" style="margin-top:14px">
         ${sessions.length ? `<table><thead><tr><th>الموظف</th><th>الموقع</th><th>الحضور</th><th>الانصراف</th><th>المدة</th><th>التأخير</th><th>الحالة</th></tr></thead>
           <tbody>${rows}</tbody></table>` : emptyState('مفيش سجلات حضور في اليوم ده', '📅')}
       </div>
