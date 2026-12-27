@@ -139,3 +139,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);overflow-x:hi
 
 /* dates inside table cells must wrap, never clip their start */
 .view td.num, .view td.small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.6}
+
+/* a date range stacks on two lines so neither date gets cut */
+.dt-stack{display:inline-block;line-height:1.5;white-space:nowrap}
+.view .table-wrap table{min-width:640px}
+@media(max-width:999px){.view .table-wrap table{min-width:620px}}

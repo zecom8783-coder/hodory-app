@@ -503,7 +503,9 @@ export const requests = {
             const w = workerById(r.worker_id);
             const s = REQ_STATUS[r.status || 'pending'] || { t: r.status || '—', c: 'mute' };
             const period = r.from_day
-              ? (r.to_day && r.to_day !== r.from_day ? `${dt(r.from_day)} ← ${dt(r.to_day)}` : dt(r.from_day))
+              ? (r.to_day && r.to_day !== r.from_day
+                  ? `<span class="dt-stack">${dt(r.from_day)}<br><span class="muted">← ${dt(r.to_day)}</span></span>`
+                  : dt(r.from_day))
               : (r.start_time ? `${esc(r.start_time)} — ${esc(r.end_time || '')}` : '—');
             const pending = (r.status || 'pending') === 'pending';
             return `<tr>
