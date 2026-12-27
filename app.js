@@ -1,7 +1,7 @@
 // ===== Hodory Golopal — app shell (role gate, login, router) =====
-import { store, sb, loadAll, fmt, $, $$, toast, CONFIG, setGeminiKey } from './core.js?v=19';
-import * as M from './views.js?v=19';
-import * as E from './employee.js?v=19';
+import { store, sb, loadAll, fmt, $, $$, toast, CONFIG, setGeminiKey } from './core.js?v=20';
+import * as M from './views.js?v=20';
+import * as E from './employee.js?v=20';
 
 const MANAGER_VIEWS = {
   dashboard: M.dashboard, attendance: M.attendance, employees: M.employees, sites: M.sites,
@@ -226,6 +226,9 @@ function initShell() {
   };
   document.addEventListener('rerender', render);
   document.addEventListener('data-changed', () => refreshNow(true));
+  // the wrapper fires this when the app comes back to the foreground, so a location
+  // permission granted later still reaches the punch screen
+  window.addEventListener('hodory-resume', () => refreshNow(true));
 }
 
 /* ---------------- start ---------------- */

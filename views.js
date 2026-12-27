@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=19';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=20';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
@@ -333,23 +333,48 @@ export const activity = {
         punches: store.punches || [], activity: store.activity || []
       };
       const name = `hodory-backup-${today}.json`;
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const json = JSON.stringify(payload, null, 2);
+      const inside = {
+        workers: plural((store.workers || []).length, 'موظف واحد', 'موظفين', 'موظفين', 'موظف'),
+        sites: plural((store.sites || []).length, 'موقع واحد', 'موقعين', 'مواقع', 'موقع'),
+        punches: plural((store.punches || []).length, 'بصمة واحدة', 'بصمتين', 'بصمات', 'بصمة'),
+        requests: plural((store.requests || []).length, 'طلب واحد', 'طلبين', 'طلبات', 'طلب'),
+        activity: plural((store.activity || []).length, 'حركة واحدة', 'حركتين', 'حركات', 'حركة')
+      };
+      const body = where => `<p>الملف اسمه <bdi dir="ltr" style="font-weight:800">${esc(name)}</bdi>، ${where}.</p>
+          <p class="small muted">فيه بيانات الشركة زي ما كانت وقت التنزيل: ${inside.workers}، ${inside.sites}، ${inside.punches}، ${inside.requests}، و${inside.activity} من السجل.</p>`;
+      const say = (title, html) => {
+        const m = modal({ title, body: html, footer: `<button class="btn btn-primary" data-ok>تم</button>` });
+        m.root.querySelector('[data-ok]').onclick = m.close;
+      };
+
+      const bridge = window.HodoryAndroid;
+      if (bridge && typeof bridge.saveFile === 'function') {
+        let b64 = '';
+        try {
+          const bytes = new TextEncoder().encode(json);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          b64 = btoa(bin);
+        } catch (_) { toast('تعذر تجهيز الملف', true); return; }
+        let res = '';
+        try { res = bridge.saveFile(name, 'application/json', b64); } catch (e) { res = 'err:' + e; }
+        if (!res || String(res).indexOf('err') === 0) {
+          say('مقدرناش نحفظ الملف', `<p>الملف اتحضّر بس الموبايل رفض يحفظه في التنزيلات.</p>
+            <p class="small muted">جرّب تاني، ولو المشكلة فضلت قول للمدير.</p>`);
+          return;
+        }
+        say('تم تنزيل النسخة', body('اتحفظ في مجلد التنزيلات على الموبايل'));
+        return;
+      }
+
+      // browser: a real download through the anchor
+      const blob = new Blob([json], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      const m = modal({
-        title: 'تم تنزيل النسخة',
-        body: `<p>نزّلنا ملف اسمه <bdi dir="ltr" style="font-weight:800">${esc(name)}</bdi> على الجهاز.</p>
-          <p class="small muted">الملف فيه بيانات الشركة زي ما كانت وقت التنزيل:
-          ${plural((store.workers || []).length, 'موظف واحد', 'موظفين', 'موظفين', 'موظف')}،
-          ${plural((store.sites || []).length, 'موقع واحد', 'موقعين', 'مواقع', 'موقع')}،
-          ${plural((store.punches || []).length, 'بصمة واحدة', 'بصمتين', 'بصمات', 'بصمة')}،
-          ${plural((store.requests || []).length, 'طلب واحد', 'طلبين', 'طلبات', 'طلب')}،
-          و${plural((store.activity || []).length, 'حركة واحدة', 'حركتين', 'حركات', 'حركة')} من السجل.</p>`,
-        footer: `<button class="btn btn-primary" data-ok>تم</button>`
-      });
-      m.root.querySelector('[data-ok]').onclick = m.close;
+      say('تم تنزيل النسخة', body('نزّلناه على الجهاز'));
     };
   }
 };
