@@ -2,7 +2,7 @@
 /* Theme tokens come from app.css: --bg --panel --panel-2 --line --line-2 --txt --txt-2 --txt-3 --accent --ok --warn --bad */
 :root{ --brand:#c0162b; --brand-2:#8e1020; }
 
-html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);overflow-x:hidden;
   font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -120,8 +120,10 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
 .row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card-h .btn-sm{font-size:12px;padding:7px 10px}
 
-/* keep the console's own .table-wrap scrolling; do not reshape tables */
+/* keep the console's own .table-wrap scrolling; tables scroll instead of squeezing on a phone */
 .view .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.view .table-wrap table{min-width:600px}
+@media(max-width:999px){.view .table-wrap table{min-width:560px}}
 .view .grid-2,.view .grid-3{grid-template-columns:1fr!important}
 
 /* desktop: docked sidebar */
