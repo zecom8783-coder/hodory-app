@@ -156,11 +156,12 @@ function monthStats(ym) {
     ? [...Array(today.getDate())].filter((_, i) => !isWeekend(new Date(y, m - 1, i + 1))).length : workDays;
   const absent = Math.max(0, elapsed - [...days].filter(d => !isWeekend(new Date(d))).length);
   const wage = Number(w?.monthly_wage || 0);
-  const advances = store.requests.filter(r => r.worker_id === w?.id && /advance/i.test(r.kind || '')
-    && ['approved', 'accepted'].includes(r.status) && String(r.from_day || r.created_at || '').startsWith(ym))
-    .reduce((a, r) => a + Number(r.amount || 0), 0);
-  const penalties = store.requests.filter(r => r.worker_id === w?.id && /penalt/i.test(r.kind || '')
-    && ['approved', 'accepted'].includes(r.status) && String(r.from_day || r.created_at || '').startsWith(ym))
+  // advances live in their own table (advances), not in requests
+  const advances = (store.advances || []).filter(a => a.worker_id === w?.id
+    && String(a.day || a.from_day || a.created_at || '').startsWith(ym))
+    .reduce((a, r) => a + Number(r.amount || r.value || 0), 0);
+  const penalties = (store.penalties || []).filter(r => r.worker_id === w?.id
+    && String(r.day || r.from_day || r.created_at || '').startsWith(ym))
     .reduce((a, r) => a + Number(r.amount || 0), 0);
   const absentCut = wage ? Math.round((wage / 30) * absent) : 0;
   return { sessions, days: days.size, mins, late, workDays, elapsed, absent, wage, advances, penalties, absentCut,
@@ -281,7 +282,8 @@ export const requests = {
   },
   mount(root) {
     $('#new-req', root).onclick = () => {
-      const kinds = ['leave', 'annual', 'casual', 'sick', 'permission', 'mission', 'advance', 'other'];
+      // only these kinds pass the database check constraint on requests.kind
+      const kinds = ['leave', 'permission', 'mission', 'overtime', 'wfh'];
       const m = modal({
         title: 'طلب جديد',
         body: `<label>نوع الطلب</label>
@@ -303,7 +305,9 @@ export const requests = {
             body: {
               company_id: store.company.id, worker_id: w.id,
               kind: $('#rq-kind').value, from_day: $('#rq-from').value || null,
-              to_day: $('#rq-to').value || null, reason: $('#rq-reason').value.trim() || null,
+              // to_day is NOT NULL in the database: a single-day request repeats from_day
+              to_day: $('#rq-to').value || $('#rq-from').value || null,
+              reason: $('#rq-reason').value.trim() || null,
               status: 'pending', created_at: new Date().toISOString()
             }
           });
@@ -354,6 +358,15 @@ export const payslip = {
       payslip.ym = e.target.value || monthKey();
       document.dispatchEvent(new CustomEvent('rerender'));
     };
+    if (!store.advances && !store._advTried) {
+      store._advTried = true;
+      const w = me();
+      if (w) {
+        sb.rest(`advances?select=*&company_id=eq.${store.company.id}&worker_id=eq.${w.id}&limit=200`)
+          .then(rows => { store.advances = rows || []; document.dispatchEvent(new CustomEvent('rerender')); })
+          .catch(() => { store.advances = []; });
+      }
+    }
   }
 };
 
