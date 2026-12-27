@@ -279,7 +279,23 @@ export const employees = {
           ${store.sites.map(s => `<option value="${s.id}" ${st.site === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
         <button class="btn btn-primary btn-sm" id="e-add">+ إضافة موظف</button>
       </div>
-      <div class="table-wrap" style="margin-top:14px">
+      <div class="req-cards">
+        ${list.length ? list.map(w => {
+          const s = sessionsToday.get(w.id);
+          const status = !s ? pill('لم يحضر', 'mute') : s.open ? pill('حاضر الآن', 'ok') : pill('انصرف ' + fmt.time(s.outTs), 'info');
+          return `<div class="req-card" data-w="${w.id}" style="cursor:pointer">
+            <div class="rc-top">
+              <div class="name-cell">${avatar(w.name)}<div><div>${esc(w.name)}</div>
+                <div class="small muted">كود ${esc(w.code || '—')}${w.phone ? ' · ' + esc(w.phone) : ''}</div></div></div>
+              ${status}
+            </div>
+            <div class="rc-line"><span class="muted small">${esc(siteName(w.site_id))} · ${esc(w.trade || '—')}</span></div>
+            <div class="rc-line"><b>${w.monthly_wage ? fmt.money(w.monthly_wage) : '—'}</b><span class="muted small">شهري</span></div>
+            <div class="rc-actions"><button class="btn btn-ghost btn-sm" data-open="${w.id}">تفاصيل</button></div>
+          </div>`;
+        }).join('') : emptyState('مفيش موظفين مطابقين', '👥')}
+      </div>
+      <div class="table-wrap only-wide" style="margin-top:14px">
         ${list.length ? `<table><thead><tr><th>الموظف</th><th>الكود</th><th>الموقع</th><th>الوظيفة</th><th class="num">الأجر الشهري</th><th>حالة اليوم</th><th></th></tr></thead>
         <tbody>${list.map(w => {
           const s = sessionsToday.get(w.id);
@@ -306,6 +322,7 @@ export const employees = {
     $('#e-add', root).onclick = addEmployee;
     $$('[data-open]', root).forEach(b => b.onclick = (e) => { e.stopPropagation(); openWorker(b.dataset.open); });
     $$('tr[data-w]', root).forEach(tr => tr.onclick = () => openWorker(tr.dataset.w));
+    $$('.req-card[data-w]', root).forEach(c => c.onclick = (e) => { if (e.target.closest('[data-open]')) return; openWorker(c.dataset.w); });
   }
 };
 
