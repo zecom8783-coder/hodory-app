@@ -123,7 +123,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);overflow-x:hi
 /* keep the console's own .table-wrap scrolling; tables scroll instead of squeezing on a phone */
 .view .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .view .table-wrap table{min-width:600px}
-@media(max-width:999px){.view .table-wrap table{min-width:560px}}
+@media(max-width:999px){.view .table-wrap table{min-width:720px}}
+.view td,.view th{white-space:normal;text-overflow:clip}
 .view .grid-2,.view .grid-3{grid-template-columns:1fr!important}
 
 /* desktop: docked sidebar */
