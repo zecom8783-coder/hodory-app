@@ -5,7 +5,7 @@ import * as E from './employee.js';
 
 const MANAGER_VIEWS = {
   dashboard: M.dashboard, attendance: M.attendance, employees: M.employees, sites: M.sites,
-  requests: M.requests, reports: M.reports, payroll: M.payroll, assistant: M.assistant, settings: M.settings
+  requests: M.requests, reports: M.reports, payroll: M.payroll, assistant: M.assistant, activity: M.activity, settings: M.settings
 };
 const EMP_VIEWS = { home: E.home, history: E.history, requests: E.requests, payslip: E.payslip, account: E.account };
 
@@ -29,8 +29,8 @@ const MANAGER_NAV = [
   { key: 'dashboard', label: 'الرئيسية' }, { key: 'attendance', label: 'الحضور' },
   { key: 'employees', label: 'الموظفون' }, { key: 'requests', label: 'الطلبات' },
   { key: 'sites', label: 'المواقع' }, { key: 'reports', label: 'التقارير' },
-  { key: 'payroll', label: 'المرتبات' }, { key: 'assistant', label: 'المساعد' },
-  { key: 'settings', label: 'الإعدادات' }
+  { key: 'payroll', label: 'المرتبات' }, { key: 'activity', label: 'السجل' },
+  { key: 'assistant', label: 'المساعد' }, { key: 'settings', label: 'الإعدادات' }
 ];
 const EMP_NAV = [
   { key: 'home', label: 'البصمة' }, { key: 'history', label: 'سجلي' },

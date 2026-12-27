@@ -265,6 +265,84 @@ export const attendance = {
   }
 };
 
+
+/* =====================================================================
+   ACTIVITY LOG + BACKUP
+   ===================================================================== */
+const ACT_CAT = {
+  sites: 'المواقع', employees: 'الموظفون', attendance: 'الحضور', punches: 'البصمات',
+  requests: 'الطلبات', payroll: 'المرتبات', chat: 'المحادثات', settings: 'الإعدادات',
+  auth: 'الدخول', workers: 'الموظفون', shifts: 'الشيفتات', company: 'الشركة'
+};
+const actTime = s => {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d)) return '';
+  return `${fmt.fullDate(d)} · ${fmt.time(d)}`;
+};
+
+export const activity = {
+  title: 'السجل', sub: () => 'كل حركة حصلت في الشركة',
+  state: { cat: '' },
+  html() {
+    const st = activity.state;
+    const all = (store.activity || []).slice();
+    const cats = [...new Set(all.map(r => r.category).filter(Boolean))];
+    const list = all.filter(r => !st.cat || r.category === st.cat);
+    const cards = list.map(r => `
+      <div class="req-card">
+        <div class="rc-top">
+          <div class="name-cell">${avatar(r.actor_name || '—')}<div><div>${esc(r.actor_name || '—')}</div>
+            <div class="small muted">${esc(ACT_CAT[r.category] || r.category || '')}</div></div></div>
+          <span class="small muted">${esc(actTime(r.created_at))}</span>
+        </div>
+        <div class="rc-line"><b>${esc(r.body || r.subject || '—')}</b></div>
+        ${r.subject && r.body && !String(r.body).includes(String(r.subject)) ? `<div class="rc-line"><span class="muted small">${esc(r.subject)}</span></div>` : ''}
+      </div>`).join('');
+    return `
+    <div class="card">
+      <div class="filters no-print">
+        <div class="f"><label>النوع</label><select id="a-cat"><option value="">كل الحركات</option>
+          ${cats.map(c => `<option value="${esc(c)}" ${st.cat === c ? 'selected' : ''}>${esc(ACT_CAT[c] || c)}</option>`).join('')}</select></div>
+        <button class="btn btn-ghost btn-sm" id="btn-backup">نسخة احتياطية</button>
+      </div>
+      <p class="small muted" style="margin-top:10px">${fmt.num(list.length)} حركة</p>
+      <div class="req-cards">
+        ${list.length ? cards : emptyState('مفيش حركات مسجلة لسه', '🗂')}
+      </div>
+    </div>`;
+  },
+  mount(root) {
+    const st = activity.state, rerender = () => document.dispatchEvent(new CustomEvent('rerender'));
+    $('#a-cat', root).onchange = e => { st.cat = e.target.value; rerender(); };
+    $('#btn-backup', root).onclick = () => {
+      const today = fmt.dateKey(new Date());
+      const payload = {
+        app: 'حضوري جلوبال', exported_at: new Date().toISOString(),
+        company: store.company || null, members: store.members || [],
+        sites: store.sites || [], workers: store.workers || [],
+        shifts: store.shifts || [], requests: store.requests || [],
+        punches: store.punches || [], activity: store.activity || []
+      };
+      const name = `hodory-backup-${today}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const m = modal({
+        title: 'تم تنزيل النسخة',
+        body: `<p>نزّلنا ملف اسمه <b>${esc(name)}</b> على الجهاز.</p>
+          <p class="small muted">جواه: بيانات الشركة، ${fmt.num((store.workers || []).length)} موظف، ${fmt.num((store.sites || []).length)} موقع،
+          ${fmt.num((store.punches || []).length)} بصمة، ${fmt.num((store.requests || []).length)} طلب، و${fmt.num((store.activity || []).length)} حركة من السجل.
+          الملف بيتبني من بيانات الشركة اللي على السيرفر وقت التنزيل.</p>`,
+        footer: `<button class="btn btn-primary" data-ok>تم</button>`
+      });
+      m.root.querySelector('[data-ok]').onclick = m.close;
+    };
+  }
+};
+
 /* =====================================================================
    EMPLOYEES
    ===================================================================== */

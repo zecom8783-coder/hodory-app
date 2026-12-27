@@ -141,6 +141,8 @@ export async function loadAll() {
   const punches = await sb.rest(`punches?select=*&company_id=eq.${cid}&ts=gte.${since}&order=ts.desc&limit=5000`);
   const memAll = await sb.rest(`members?select=user_id,role,worker_id&company_id=eq.${cid}&limit=1000`).catch(() => []);
   store.members = memAll || [];
+  const act = await sb.rest(`activity_log?select=*&company_id=eq.${cid}&order=created_at.desc&limit=500`).catch(() => []);
+  store.activity = act || [];
   store.sites = sites || [];
   store.workers = workers || [];
   store.requests = requests || [];
