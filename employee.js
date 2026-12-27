@@ -359,7 +359,7 @@ export const payslip = {
     const ym = payslip.ym || monthKey();
     const st = monthStats(ym);
     const line = (k, v, cls = '') => `<div class="pay-line ${cls}"><span>${esc(k)}</span><b>${v}</b></div>`;
-    return card(`شيت ${fmt.monthLabel(ym)}`,
+    return card(`شيت المرتب`,
       `<div class="pay-block">
         ${line('أيام حضور', fmt.num(st.days))}
         ${line('ساعات العمل', fmt.hours(st.mins) + ' س')}

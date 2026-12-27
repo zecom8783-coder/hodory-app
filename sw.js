@@ -1,4 +1,4 @@
-const CACHE = 'hodory-app-v11';
+const CACHE = 'hodory-app-v12';
 const ASSETS = ['./', './index.html', './app.css', './app-mobile.css', './app.js', './core.js', './views.js',
   './employee.js', './icon.svg', './icon-192.png', './manifest.webmanifest'];
 self.addEventListener('install', e => {

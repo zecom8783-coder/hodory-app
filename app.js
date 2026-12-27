@@ -143,7 +143,8 @@ async function boot() {
   buildNav();
   const u = store.session?.user;
   $('#side-company').textContent = store.demo ? 'نسخة تجريبية' : (store.company?.name || '');
-  $('#user-initial').textContent = (isEmp() ? (E.me()?.name || 'م') : (u?.email || 'م'))[0];
+  const who = isEmp() ? (E.me()?.name || 'م') : (store.member?.display_name || u?.email || 'م');
+  $('#user-initial').textContent = who.trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('');
   $('#user-chip').title = isEmp() ? (E.me()?.name || '') : (u?.email || '');
   if (!location.hash || !views()[currentKey()]) location.hash = '#/' + navItems()[0].key;
   render();
