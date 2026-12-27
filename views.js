@@ -64,7 +64,7 @@ export const dashboard = {
         <td>${esc(siteName(s.site_id))}</td>
         <td class="num">${fmt.time(s.inTs)}</td>
         <td class="num">${fmt.dur(mins)}</td>
-        <td>${lateMinutes(s) > 0 ? pill('متأخر ' + lateMinutes(s) + 'د', 'warn') : pill('في الموعد', 'ok')}</td>
+        <td>${lateMinutes(s) > 0 ? pill('متأخر ' + arNum(lateMinutes(s)) + ' د', 'warn') : pill('في الموعد', 'ok')}</td>
       </tr>`;
     }).join('');
 
@@ -184,7 +184,7 @@ export const attendance = {
         <td class="num">${s.inTs ? fmt.time(s.inTs) : '—'}</td>
         <td class="num">${s.outTs ? fmt.time(s.outTs) : '—'}</td>
         <td class="num">${s.mins != null ? fmt.dur(s.mins) : (s.open ? fmt.dur(Math.round((Date.now() - new Date(s.inTs)) / 60000)) + ' (مفتوح)' : '—')}</td>
-        <td>${lm > 0 ? pill('متأخر ' + lm + 'د', 'warn') : (s.inTs ? pill('في الموعد', 'ok') : pill('—', 'mute'))}</td>
+        <td>${lm > 0 ? pill('متأخر ' + arNum(lm) + ' د', 'warn') : (s.inTs ? pill('في الموعد', 'ok') : pill('—', 'mute'))}</td>
         <td>${s.open ? pill('لم ينصرف', 'info') : (s.outTs ? pill('انصرف', 'mute') : pill('ناقص', 'bad'))}</td>
       </tr>`;
     }).join('');
@@ -211,10 +211,13 @@ export const attendance = {
     }).join('');
 
     const totalMin = sessions.reduce((a, s) => a + (s.mins || 0), 0);
+    const openList = sessions.filter(s => s.open);
+    const lateList = sessions.filter(s => lateMinutes(s) > 0);
+    const lateNames = lateList.map(s => workerName(s.worker_id)).join('، ');
     return `
     <div class="card">
       <div class="filters no-print">
-        <div class="f"><label>اليوم</label><input type="date" id="f-day" value="${st.day}"></div>
+        <div class="f"><label>اليوم</label><div class="date-wrap"><span class="date-show">${fmt.fullDate(st.day + 'T12:00:00')}</span><input type="date" id="f-day" value="${st.day}"></div></div>
         <div class="f"><label>الموقع</label><select id="f-site"><option value="">كل المواقع</option>
           ${store.sites.map(s => `<option value="${s.id}" ${st.site === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
         <div class="f" style="flex:1;min-width:200px"><label>بحث بالاسم أو الكود</label><input id="f-q" value="${esc(st.q)}" placeholder="اكتب اسم أو كود الموظف"></div>
@@ -223,9 +226,9 @@ export const attendance = {
       </div>
       <div class="mini-stat" style="margin-top:14px">
         <div><b>${fmt.num(sessions.length)}</b>سجل حضور</div>
-        <div><b>${fmt.num(sessions.filter(s => s.open).length)}</b>لم ينصرف</div>
-        <div><b>${fmt.num(sessions.filter(s => lateMinutes(s) > 0).length)}</b>متأخر</div>
-        <div><b>${fmt.hours(totalMin)}</b>ساعة عمل مسجّلة</div>
+        <div><b>${fmt.num(openList.length)}</b>لم ينصرف</div>
+        <div title="${esc(lateNames)}"><b>${fmt.num(lateList.length)}</b>متأخر${lateList.length ? ' · ' + esc(lateNames) : ''}</div>
+        <div><b>${fmt.hours(totalMin)}</b>إجمالي ساعات العمل</div>
       </div>
       <div class="req-cards">
         ${sessions.length ? cards : emptyState('مفيش سجلات حضور في اليوم ده', '📅')}

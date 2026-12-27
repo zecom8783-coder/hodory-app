@@ -241,3 +241,15 @@ if (sb.restore()) {
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+/* keep the Arabic date label in sync when a native date picker changes */
+document.addEventListener('change', ev => {
+  const inp = ev.target;
+  if (!inp.matches || !inp.matches('.date-wrap input[type="date"]')) return;
+  const wrap = inp.closest('.date-wrap'); if (!wrap) return;
+  const show = wrap.querySelector('.date-show');
+  if (show && inp.value) {
+    const d = new Date(inp.value + 'T12:00:00');
+    show.textContent = isNaN(d) ? inp.value : `${d.getDate()} ${d.getMonth()+1} ${d.getFullYear()}`.replace(/[0-9]/g, x => '٠١٢٣٤٥٦٧٨٩'[+x]);
+  }
+});

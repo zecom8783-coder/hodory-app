@@ -292,8 +292,8 @@ export const requests = {
         title: 'طلب جديد',
         body: `<label>نوع الطلب</label>
           <select id="rq-kind">${kinds.map(k => `<option value="${k}">${esc(REQ_KIND[k] || k)}</option>`).join('')}</select>
-          <div class="row-2"><div><label>من يوم</label><input id="rq-from" type="date" value="${fmt.dateKey(new Date())}"></div>
-          <div><label>إلى يوم</label><input id="rq-to" type="date" value="${fmt.dateKey(new Date())}"></div></div>
+          <div class="row-2"><div><label>من يوم</label><div class="date-wrap"><span class="date-show">${fmt.dayMonth(new Date())}</span><input id="rq-from" type="date" value="${fmt.dateKey(new Date())}"></div></div>
+          <div><label>إلى يوم</label><div class="date-wrap"><span class="date-show">${fmt.dayMonth(new Date())}</span><input id="rq-to" type="date" value="${fmt.dateKey(new Date())}"></div></div></div>
           <label>السبب / التفاصيل</label><textarea id="rq-reason" rows="3" placeholder="اكتب السبب"></textarea>
           <p id="rq-err" class="login-error" hidden></p>`,
         footer: `<button class="btn btn-ghost" data-cancel>إلغاء</button><button class="btn btn-primary" id="rq-send">إرسال</button>`
