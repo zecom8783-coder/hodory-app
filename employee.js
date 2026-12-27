@@ -1,6 +1,6 @@
 // ===== Hodory Golopal — employee side (login, punch, history, requests, payslip) =====
 import { store, sb, fmt, esc, $, $$, toast, modal, buildSessions, shiftFor, lateMinutes,
-  monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, arNum } from './core.js?v=20';
+  monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, arNum } from './core.js?v=22';
 
 const QKEY = 'hodory_punch_queue';
 const IKEY = 'hodory_install';

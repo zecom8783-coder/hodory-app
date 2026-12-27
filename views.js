@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=20';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=22';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
@@ -16,16 +16,48 @@ function emptyState(msg, icon = '📭') {
   return `<div class="empty"><div style="font-size:30px;margin-bottom:8px">${icon}</div>${esc(msg)}</div>`;
 }
 
+// Hands bytes to Android when the page runs inside the wrapper: a WebView ignores
+// <a download> on a blob, so the file would silently never land.
+function saveViaBridge(name, mime, text) {
+  const bridge = window.HodoryAndroid;
+  if (!bridge) return null;                                  // plain browser: use the anchor
+  if (typeof bridge.saveFile !== 'function') return false;    // old wrapper: say so, do not fake it
+  try {
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const res = bridge.saveFile(name, mime, btoa(bin));
+    return !res || String(res).indexOf('err') === 0 ? false : true;
+  } catch (_) { return false; }
+}
+
 function csvDownload(filename, rows) {
   const csv = rows.map(r => r.map(c => {
     const s = String(c ?? '');
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }).join(',')).join('\r\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const body = '\uFEFF' + csv;
+  const bridged = saveViaBridge(filename, 'text/csv', body);
+  if (bridged === false) { toast('مقدرناش نحفظ الملف في التنزيلات', true); return false; }
+  if (bridged === true) { toast('اتحفظ في التنزيلات: ' + filename); return true; }
+  const blob = new Blob([body], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('تم تصدير الملف');
+  return true;
+}
+
+// Android's print service when wrapped, the browser dialog otherwise
+function printPage() {
+  const bridge = window.HodoryAndroid;
+  if (bridge) {
+    if (typeof bridge.printPage === 'function') { try { bridge.printPage(); return; } catch (_) {} }
+    toast('الطباعة مش متاحة في النسخة دي من التطبيق، حدّثه', true);
+    return;
+  }
+  window.print();
 }
 
 /* =====================================================================
@@ -259,9 +291,8 @@ export const attendance = {
           s.inTs ? fmt.time(s.inTs) : '', s.outTs ? fmt.time(s.outTs) : '', s.mins ?? '', lateMinutes(s)]);
       });
       csvDownload(`hodory-attendance-${st.day}.csv`, rows);
-      toast('تم تصدير الملف');
     };
-    $('#btn-print', root).onclick = () => window.print();
+    $('#btn-print', root).onclick = () => printPage();
   }
 };
 
@@ -838,9 +869,9 @@ export const reports = {
       const rows = [['الموظف', 'الكود', 'الموقع', 'أيام حضور', 'ساعات العمل', 'أيام تأخير', 'دقائق تأخير', 'إجازات', 'غياب']];
       reports.data(ym).forEach(r => rows.push([r.w.name, r.w.code || '', siteName(r.w.site_id), r.days,
         fmt.hours(r.mins), r.lateDays, r.lateMin, r.leaveDays, r.absent]));
-      csvDownload(`hodory-report-${ym}.csv`, rows); toast('تم تصدير التقرير');
+      csvDownload(`hodory-report-${ym}.csv`, rows);
     };
-    $('#r-print', root).onclick = () => window.print();
+    $('#r-print', root).onclick = () => printPage();
   }
 };
 
@@ -908,9 +939,9 @@ export const payroll = {
       const rows = [['الموظف', 'الكود', 'الأجر الشهري', 'أيام حضور', 'أيام غياب', 'خصم غياب', 'خصم تأخير', 'تأمينات', 'ضريبة', 'الصافي']];
       payroll.calc(ym).forEach(r => rows.push([r.w.name, r.w.code || '', r.wage, r.days, r.absent,
         Math.round(r.absenceDed), Math.round(r.lateDed), Math.round(r.insurance), Math.round(r.tax), Math.round(r.net)]));
-      csvDownload(`hodory-payroll-${ym}.csv`, rows); toast('تم تصدير كشف المرتبات');
+      csvDownload(`hodory-payroll-${ym}.csv`, rows);
     };
-    $('#p-print', root).onclick = () => window.print();
+    $('#p-print', root).onclick = () => printPage();
     $$('[data-payslip]', root).forEach(b => b.onclick = () => {
       const r = payroll.calc(payroll.state.ym)[+b.dataset.payslip];
       const m = modal({
@@ -930,7 +961,7 @@ export const payroll = {
         footer: `<button class="btn btn-ghost" data-c>إغلاق</button><button class="btn btn-primary" data-p>طباعة</button>`
       });
       m.root.querySelector('[data-c]').onclick = m.close;
-      m.root.querySelector('[data-p]').onclick = () => window.print();
+      m.root.querySelector('[data-p]').onclick = () => printPage();
     });
   }
 };
@@ -1122,10 +1153,16 @@ export const settings = {
         sites: store.sites, workers: store.workers, requests: store.requests,
         punches_last_75d: store.punches.length
       };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const text = JSON.stringify(data, null, 2);
+      const name = `hodory-backup-${fmt.dateKey(new Date())}.json`;
+      const bridged = saveViaBridge(name, 'application/json', text);
+      if (bridged === false) { toast('مقدرناش نحفظ الملف في التنزيلات', true); return; }
+      if (bridged === true) { toast('اتحفظ في التنزيلات: ' + name); return; }
+      const blob = new Blob([text], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = `hodory-backup-${fmt.dateKey(new Date())}.json`;
+      a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast('تم تنزيل النسخة');
     };
   }

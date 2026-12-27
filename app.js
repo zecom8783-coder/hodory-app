@@ -1,7 +1,7 @@
 // ===== Hodory Golopal — app shell (role gate, login, router) =====
-import { store, sb, loadAll, fmt, $, $$, toast, CONFIG, setGeminiKey } from './core.js?v=20';
-import * as M from './views.js?v=20';
-import * as E from './employee.js?v=20';
+import { store, sb, loadAll, fmt, $, $$, toast, CONFIG, setGeminiKey } from './core.js?v=22';
+import * as M from './views.js?v=22';
+import * as E from './employee.js?v=22';
 
 const MANAGER_VIEWS = {
   dashboard: M.dashboard, attendance: M.attendance, employees: M.employees, sites: M.sites,
@@ -229,6 +229,20 @@ function initShell() {
   // the wrapper fires this when the app comes back to the foreground, so a location
   // permission granted later still reaches the punch screen
   window.addEventListener('hodory-resume', () => refreshNow(true));
+  // a WebView never follows target="_blank" on its own, so hand external links to Android
+  document.addEventListener('click', ev => {
+    const link = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = link.getAttribute('href') || '';
+    if (!/^https?:/i.test(href)) return;
+    const external = href.indexOf(location.origin) !== 0;
+    if (!external && link.target !== '_blank') return;
+    const bridge = window.HodoryAndroid;
+    if (!bridge) return;                       // browser: let the anchor do its job
+    ev.preventDefault();
+    if (typeof bridge.openUrl === 'function') { try { bridge.openUrl(href); return; } catch (_) {} }
+    toast('الرابط مش متاح جوه التطبيق', true);
+  });
 }
 
 /* ---------------- start ---------------- */
