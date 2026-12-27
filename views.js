@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=16';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=17';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
@@ -272,7 +272,7 @@ export const attendance = {
 const ACT_CAT = {
   sites: 'المواقع', employees: 'الموظفون', attendance: 'الحضور', punches: 'البصمات',
   requests: 'الطلبات', payroll: 'المرتبات', chat: 'المحادثات', settings: 'الإعدادات',
-  auth: 'الدخول', workers: 'الموظفون', shifts: 'الشيفتات', company: 'الشركة'
+  auth: 'الدخول', workers: 'الموظفون', shifts: 'الشيفتات', company: 'الشركة', team: 'الفريق'
 };
 const actTime = s => {
   if (!s) return '';
@@ -296,8 +296,8 @@ export const activity = {
             <div class="small muted">${esc(ACT_CAT[r.category] || r.category || '')}</div></div></div>
           <span class="small muted">${esc(actTime(r.created_at))}</span>
         </div>
-        <div class="rc-line"><b>${esc(r.body || r.subject || '—')}</b></div>
-        ${r.subject && r.body && !String(r.body).includes(String(r.subject)) ? `<div class="rc-line"><span class="muted small">${esc(r.subject)}</span></div>` : ''}
+        <div class="rc-line"><b>${esc(arNum(r.body || r.subject || '—'))}</b></div>
+        ${r.subject && r.body && !String(r.body).includes(String(r.subject)) ? `<div class="rc-line"><span class="muted small">${esc(arNum(r.subject))}</span></div>` : ''}
       </div>`).join('');
     return `
     <div class="card">
