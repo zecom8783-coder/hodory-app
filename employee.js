@@ -79,7 +79,19 @@ function myPunches() {
 }
 function todayPunches() {
   const dk = fmt.dateKey(new Date());
-  return myPunches().filter(p => fmt.dateKey(p.ts) === dk);
+  return myPunches().filter(p => fmt.dateKey(p.ts) === dk)
+    .sort((a, b) => new Date(a.ts) - new Date(b.ts));
+}
+// the day card is the single source of truth for today's punch: collapse runs of
+// the same type (a second "in" with no "out" between it) down to the latest one
+function todayTimeline() {
+  const out = [];
+  for (const p of todayPunches()) {
+    const kind = (p.type === 'in' || p.type === 'checkin') ? 'in' : 'out';
+    if (out.length && out[out.length - 1].kind === kind) out[out.length - 1] = { kind, p };
+    else out.push({ kind, p });
+  }
+  return out;
 }
 function lastToday() { const t = todayPunches(); return t.length ? t[t.length - 1] : null; }
 function nextType() {
@@ -172,6 +184,13 @@ function monthStats(ym) {
     net: Math.max(0, wage - absentCut - advances - penalties) };
 }
 
+// «٢٩ ديسمبر» from a YYYY-MM-DD key, parsed as a local date so it never shifts a day
+const dayAr = s => {
+  const p = String(s || '').split('-').map(Number);
+  if (p.length < 3 || !p[0]) return '';
+  return fmt.dayMonth(new Date(p[0], p[1] - 1, p[2]));
+};
+
 /* ---------------- HOME / PUNCH ---------------- */
 export const home = {
   title: 'البصمة',
@@ -203,8 +222,8 @@ export const home = {
         <div class="stat"><b>${fmt.num(st.absent)}</b><span>غياب</span></div>
       </div>`)}
 
-    ${card('النهاردة', todayPunches().length
-      ? `<ul class="tl">${todayPunches().map(p => `<li><b>${p.type === 'in' || p.type === 'checkin' ? 'حضور' : 'انصراف'}</b><span>${fmt.timeSec(p.ts)}</span></li>`).join('')}</ul>`
+    ${card('النهاردة', todayTimeline().length
+      ? `<ul class="tl">${todayTimeline().map(x => `<li><b>${x.kind === 'in' ? 'حضور' : 'انصراف'}</b><span>${fmt.time(x.p.ts)}</span></li>`).join('')}</ul>`
       : `<p class="muted">مفيش بصمات النهاردة.</p>`)}
     `;
   },
@@ -279,7 +298,7 @@ export const requests = {
       const st = REQ_STATUS[r.status || 'pending'] || { t: r.status, c: 'warn' };
       return `<div class="req-row">
         <div><b>${esc(REQ_KIND[r.kind] || r.kind || 'طلب')}</b>
-          <div class="muted small">${esc(r.from_day || '')}${r.to_day ? ' → ' + esc(r.to_day) : ''}${r.reason ? ' · ' + esc(r.reason) : ''}</div></div>
+          <div class="muted small">${dayAr(r.from_day)}${r.to_day && r.to_day !== r.from_day ? ' ← ' + dayAr(r.to_day) : ''}${r.reason ? ' · ' + esc(r.reason) : ''}</div></div>
         <div>${pill(st.t, st.c)}</div></div>`;
     }).join('') : '<p class="muted">مفيش طلبات لسه.</p>';
     return card('طلباتي', list, '<button id="new-req" class="btn btn-primary btn-sm">طلب جديد</button>');
@@ -355,13 +374,21 @@ export const payslip = {
         ${line('الصافي', fmt.money(st.net), 'net')}
       </div>
       <p class="muted small">حساب تقديري من بصماتك. الشيت النهائي بيصدره المدير.</p>`,
-      `<input id="pay-ym" type="month" value="${ym}">`);
+      `<div class="ym-step"><button class="ym-arrow" id="pay-prev" aria-label="الشهر السابق">›</button>
+        <b id="pay-ym-label">${fmt.monthLabel(ym)}</b>
+        <button class="ym-arrow" id="pay-next" aria-label="الشهر التالي">‹</button></div>`);
   },
   mount(root) {
-    $('#pay-ym', root).onchange = e => {
-      payslip.ym = e.target.value || monthKey();
+    const shiftMonth = n => {
+      const cur = payslip.ym || monthKey();
+      const [y, m] = cur.split('-').map(Number);
+      const d = new Date(y, m - 1 + n, 1);
+      payslip.ym = `${d.getFullYear()}-${fmt.pad(d.getMonth() + 1)}`;
       document.dispatchEvent(new CustomEvent('rerender'));
     };
+    const prev = $('#pay-prev', root), next = $('#pay-next', root);
+    if (prev) prev.onclick = () => shiftMonth(-1);
+    if (next) next.onclick = () => shiftMonth(1);
     if (!store.advances && !store._advTried) {
       store._advTried = true;
       const w = me();

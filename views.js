@@ -358,7 +358,7 @@ export const employees = {
             <div class="rc-line"><span class="muted small">كود الشركة</span><b>${esc(store.company?.join_code || '')}</b></div>
             <div class="rc-line"><span class="muted small">كود الموظف</span><b>${esc(w.code || '')}</b></div>
             <div class="rc-line"><span class="muted small">كلمة المرور</span><b>${esc(r.password)}</b></div>
-            <p class="small muted">لو الموظف نسي كلمة المرور، فعّل حسابه تاني بكلمة جديدة من نفس الزرار.</p>`,
+            <p class="small muted">أو الموظف يغيّر كلمة المرور بعد أول دخول من الإعدادات.</p>`,
           footer: `<button class="btn btn-primary" data-ok>تم</button>`
         });
         m.root.querySelector('[data-ok]').onclick = () => { m.close(); rerender(); };
