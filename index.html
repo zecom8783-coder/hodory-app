@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حضوري جلوبال</title>
+<meta name="description" content="حضوري جلوبال — تطبيق الحضور والانصراف والموظفين والمرتبات. مدير وموظف في برنامج واحد.">
+<meta name="theme-color" content="#7d0f1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="mobile.css">
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<!-- ============ ROLE GATE ============ -->
+<section id="gate" class="gate">
+  <div class="gate-brand">
+    <img src="icon.svg" alt="" width="72" height="72">
+    <h1>حضوري جلوبال</h1>
+    <p>نظام الحضور والموظفين</p>
+  </div>
+  <div class="gate-choices">
+    <button class="role-card" data-role="manager">
+      <span class="role-ico">🏢</span>
+      <span class="role-txt"><strong>مدير</strong><small>الحضور، الموظفون، الطلبات، المرتبات</small></span>
+    </button>
+    <button class="role-card" data-role="employee">
+      <span class="role-ico">👤</span>
+      <span class="role-txt"><strong>موظف</strong><small>بصمة الحضور، طلباتي، مرتبي</small></span>
+    </button>
+  </div>
+  <footer class="gate-foot">محمد ماجد · مالك ومطوّر حضوري جلوبال</footer>
+</section>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="login" hidden>
+  <button id="back-gate" class="back-gate">→ رجوع</button>
+  <div class="login-card">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="48" height="48">
+      <div>
+        <h1 id="login-title">حضوري جلوبال</h1>
+        <p id="login-sub">لوحة المدير</p>
+      </div>
+    </div>
+
+    <form id="mgr-form" autocomplete="on">
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="name@company.com" required>
+      <label for="password">كلمة المرور</label>
+      <div class="pw-wrap">
+        <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="button" id="pw-toggle" class="pw-toggle" aria-label="إظهار كلمة المرور">إظهار</button>
+      </div>
+      <p id="login-error" class="login-error" hidden></p>
+      <button id="login-btn" class="btn btn-primary btn-block" type="submit">دخول</button>
+    </form>
+
+    <form id="emp-form" autocomplete="on" hidden>
+      <label for="emp-join">كود الشركة</label>
+      <input id="emp-join" type="text" autocapitalize="characters" autocomplete="organization" placeholder="مثال: HOD123" required>
+      <label for="emp-code">كود الموظف</label>
+      <input id="emp-code" type="text" autocapitalize="characters" autocomplete="off" placeholder="الكود اللي أدّاه لك المدير" required>
+      <label for="emp-pass">كلمة المرور</label>
+      <div class="pw-wrap">
+        <input id="emp-pass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="button" id="emp-pw-toggle" class="pw-toggle">إظهار</button>
+      </div>
+      <label class="check-line"><input id="emp-first" type="checkbox"> أول مرة على الجهاز ده (تفعيل الحساب)</label>
+      <p id="emp-error" class="login-error" hidden></p>
+      <button id="emp-btn" class="btn btn-primary btn-block" type="submit">دخول</button>
+    </form>
+
+    <p class="login-hint" id="login-hint">ادخل بنفس بريد وكلمة سر حسابك في حضوري.</p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="app" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <img src="icon.svg" alt="" width="34" height="34">
+      <div class="side-brand-text">
+        <strong>حضوري جلوبال</strong>
+        <span id="side-company">—</span>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <button id="logout-btn" class="side-logout">تسجيل الخروج</button>
+      <span class="ver" id="ver-label"></span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" aria-label="القائمة"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/></svg></button>
+      <div class="topbar-title">
+        <h2 id="page-title">الرئيسية</h2>
+        <p id="page-sub"></p>
+      </div>
+      <div class="topbar-right">
+        <div class="clock" id="clock">--:--</div>
+        <button class="btn btn-ghost btn-sm" id="refresh-btn" title="تحديث">تحديث</button>
+        <div class="user-chip" id="user-chip" title=""><span id="user-initial">م</span></div>
+      </div>
+    </header>
+    <div id="demo-banner" class="demo-banner" hidden>نسخة تجريبية ببيانات وهمية.</div>
+    <div id="view" class="view"></div>
+  </main>
+
+  <nav class="bottomnav" id="bottomnav"></nav>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="modal-root"></div>
+<div id="drawer-root"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
