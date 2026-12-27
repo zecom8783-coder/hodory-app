@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=18';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=19';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
@@ -274,6 +274,14 @@ const ACT_CAT = {
   requests: 'الطلبات', payroll: 'المرتبات', chat: 'المحادثات', settings: 'الإعدادات',
   auth: 'الدخول', workers: 'الموظفون', shifts: 'الشيفتات', company: 'الشركة', team: 'الفريق'
 };
+const ACT_ROLE = { owner: 'المالك', manager: 'مدير', employee: 'موظف', admin: 'مدير', hr: 'مسؤول توظيف' };
+const actorLabel = r => ACT_ROLE[r.actor_role] || r.actor_name || '—';
+const plural = (n, one, two, few, many) => {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return fmt.num(n) + ' ' + few;
+  return fmt.num(n) + ' ' + many;
+};
 const actTime = s => {
   if (!s) return '';
   const d = new Date(s);
@@ -292,7 +300,7 @@ export const activity = {
     const cards = list.map(r => `
       <div class="req-card">
         <div class="rc-top">
-          <div class="name-cell">${avatar(r.actor_name || '—')}<div><div>${esc(r.actor_name || '—')}</div>
+          <div class="name-cell">${avatar(r.actor_name || '—')}<div><div>${esc(actorLabel(r))}</div>
             <div class="small muted">${esc(ACT_CAT[r.category] || r.category || '')}</div></div></div>
           <span class="small muted">${esc(actTime(r.created_at))}</span>
         </div>
@@ -333,9 +341,12 @@ export const activity = {
       const m = modal({
         title: 'تم تنزيل النسخة',
         body: `<p>نزّلنا ملف اسمه <bdi dir="ltr" style="font-weight:800">${esc(name)}</bdi> على الجهاز.</p>
-          <p class="small muted">جواه: بيانات الشركة، ${fmt.num((store.workers || []).length)} موظف، ${fmt.num((store.sites || []).length)} موقع،
-          ${fmt.num((store.punches || []).length)} بصمة، ${fmt.num((store.requests || []).length)} طلب، و${fmt.num((store.activity || []).length)} حركة من السجل.
-          الملف بيتبني من بيانات الشركة اللي على السيرفر وقت التنزيل.</p>`,
+          <p class="small muted">الملف فيه بيانات الشركة زي ما كانت وقت التنزيل:
+          ${plural((store.workers || []).length, 'موظف واحد', 'موظفين', 'موظفين', 'موظف')}،
+          ${plural((store.sites || []).length, 'موقع واحد', 'موقعين', 'مواقع', 'موقع')}،
+          ${plural((store.punches || []).length, 'بصمة واحدة', 'بصمتين', 'بصمات', 'بصمة')}،
+          ${plural((store.requests || []).length, 'طلب واحد', 'طلبين', 'طلبات', 'طلب')}،
+          و${plural((store.activity || []).length, 'حركة واحدة', 'حركتين', 'حركات', 'حركة')} من السجل.</p>`,
         footer: `<button class="btn btn-primary" data-ok>تم</button>`
       });
       m.root.querySelector('[data-ok]').onclick = m.close;
