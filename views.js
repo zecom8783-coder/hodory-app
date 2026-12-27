@@ -333,15 +333,24 @@ export const employees = {
   mount(root) {
     const st = employees.state, rerender = () => document.dispatchEvent(new CustomEvent('rerender'));
     $('#e-site', root).onchange = e => { st.site = e.target.value; rerender(); };
-    $$('[data-provision]', root).forEach(b => b.onclick = async ev => {
+    $$('[data-provision]', root).forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const w = workerById(b.dataset.provision);
       if (!w) return;
-      const pass = window.prompt(`كلمة مرور الموظف ${w.name}\nهيدخل بيها هو بكوده. اكتبها أو استخدم المقترحة:`, suggestPass());
-      if (!pass) return;
-      if (pass.length < 6) { toast('كلمة المرور قصيرة، ٦ حروف على الأقل', true); return; }
-      b.disabled = true; b.textContent = 'جارٍ التفعيل...';
-      try {
+      const pm = modal({
+        title: 'تفعيل حساب ' + w.name,
+        body: `<p class="small muted">الموظف هيدخل بكود الشركة <b>${esc(store.company?.join_code || '')}</b> وكوده <b>${esc(w.code || '')}</b> وكلمة المرور دي.</p>
+          <div class="f"><label>كلمة المرور</label><input id="pv-pass" value="${esc(suggestPass())}" autocomplete="off"></div>
+          <p class="small muted">٦ حروف على الأقل. اكتبها زي ما هي أو غيّرها، وبعد التفعيل هتظهر لك تاني عشان تبعتها له.</p>`,
+        footer: `<button class="btn btn-ghost" data-c>إلغاء</button><button class="btn btn-primary" data-ok>تفعيل</button>`
+      });
+      pm.root.querySelector('[data-c]').onclick = pm.close;
+      pm.root.querySelector('[data-ok]').onclick = async () => {
+        const pass = (pm.root.querySelector('#pv-pass').value || '').trim();
+        if (pass.length < 6) { toast('كلمة المرور قصيرة، ٦ حروف على الأقل', true); return; }
+        pm.close();
+        b.disabled = true; b.textContent = 'جارٍ التفعيل...';
+        try {
         const r = await provisionEmployee(w, pass);
         const m = modal({
           title: 'تم تفعيل الحساب',
@@ -354,10 +363,11 @@ export const employees = {
         });
         m.root.querySelector('[data-ok]').onclick = () => { m.close(); rerender(); };
         toast('تم تفعيل حساب ' + w.name);
-      } catch (e) {
-        toast(e.message || 'التفعيل فشل', true);
-        b.disabled = false; b.textContent = 'تفعيل الحساب';
-      }
+        } catch (e) {
+          toast(e.message || 'التفعيل فشل', true);
+          b.disabled = false; b.textContent = 'تفعيل الحساب';
+        }
+      };
     });
     let t; $('#e-q', root).oninput = e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); rerender(); }, 250); };
     $('#e-add', root).onclick = addEmployee;
