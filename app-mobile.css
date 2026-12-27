@@ -97,7 +97,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);overflow-x:hi
 .stat b{display:block;font-size:17px;color:var(--accent)}
 .stat span{font-size:11px;color:var(--txt-3)}
 .tl{list-style:none;margin:0;padding:0}
-.tl li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.tl li{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+/* ٥ and ٠ are near-identical at small sizes in this face: give punch times room to read */
+.tl li span{font-size:16px;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .tl li:last-child{border-bottom:0}
 .day-row{padding:10px 0;border-bottom:1px solid var(--line)}
 .day-row:last-child{border-bottom:0}
