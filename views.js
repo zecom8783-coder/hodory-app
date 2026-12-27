@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=22';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=23';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
@@ -379,22 +379,21 @@ export const activity = {
         m.root.querySelector('[data-ok]').onclick = m.close;
       };
 
+      // inside the wrapper but on a build that cannot write files: say so, do not fall
+      // through to an anchor the WebView will ignore
       const bridge = window.HodoryAndroid;
-      if (bridge && typeof bridge.saveFile === 'function') {
-        let b64 = '';
-        try {
-          const bytes = new TextEncoder().encode(json);
-          let bin = '';
-          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-          b64 = btoa(bin);
-        } catch (_) { toast('تعذر تجهيز الملف', true); return; }
-        let res = '';
-        try { res = bridge.saveFile(name, 'application/json', b64); } catch (e) { res = 'err:' + e; }
-        if (!res || String(res).indexOf('err') === 0) {
-          say('مقدرناش نحفظ الملف', `<p>الملف اتحضّر بس الموبايل رفض يحفظه في التنزيلات.</p>
-            <p class="small muted">جرّب تاني، ولو المشكلة فضلت قول للمدير.</p>`);
-          return;
-        }
+      if (bridge && typeof bridge.saveFile !== 'function') {
+        say('الحفظ مش متاح في النسخة دي', `<p>النسخة اللي على الموبايل مش بتعرف تحفظ الملفات في التنزيلات.</p>
+          <p class="small muted">حدّث التطبيق لآخر نسخة وجرّب تاني.</p>`);
+        return;
+      }
+      const bridged = saveViaBridge(name, 'application/json', json);
+      if (bridged === false) {
+        say('مقدرناش نحفظ الملف', `<p>الملف اتحضّر بس الموبايل رفض يحفظه في التنزيلات.</p>
+          <p class="small muted">جرّب تاني، ولو المشكلة فضلت قول للمدير.</p>`);
+        return;
+      }
+      if (bridged === true) {
         say('تم تنزيل النسخة', body('اتحفظ في مجلد التنزيلات على الموبايل'));
         return;
       }
