@@ -152,9 +152,10 @@ function buildNav() {
   const items = navItems();
   $('#nav').innerHTML = items.map(i => `<button class="nav-item" data-view="${i.key}"><svg viewBox="0 0 24 24">${ICONS[i.key] || ''}</svg><span>${i.label}</span>${i.key === 'requests' && !isEmp() ? '<b class="badge" id="nav-req-badge" hidden>0</b>' : ''}</button>`).join('');
   $$('.nav-item').forEach(b => b.onclick = () => { location.hash = '#/' + b.dataset.view; });
-  // bottom nav: first four + "المزيد"
-  const bottom = items.slice(0, 4).map(i => `<button class="bn-item" data-view="${i.key}"><svg viewBox="0 0 24 24">${ICONS[i.key] || ''}</svg><span>${i.label}</span></button>`).join('');
-  const more = items.length > 4 ? `<button class="bn-item" id="bn-more"><svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 100 4 2 2 0 000-4zm6 0a2 2 0 100 4 2 2 0 000-4zm6 0a2 2 0 100 4 2 2 0 000-4z"/></svg><span>المزيد</span></button>` : '';
+  // bottom nav: all items when there are five or fewer, otherwise four + "المزيد"
+  const useMore = items.length > 5;
+  const bottom = (useMore ? items.slice(0, 4) : items).map(i => `<button class="bn-item" data-view="${i.key}"><svg viewBox="0 0 24 24">${ICONS[i.key] || ''}</svg><span>${i.label}</span></button>`).join('');
+  const more = useMore ? `<button class="bn-item" id="bn-more"><svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 100 4 2 2 0 000-4zm6 0a2 2 0 100 4 2 2 0 000-4zm6 0a2 2 0 100 4 2 2 0 000-4z"/></svg><span>المزيد</span></button>` : '';
   $('#bottomnav').innerHTML = bottom + more;
   $$('.bn-item[data-view]').forEach(b => b.onclick = () => { location.hash = '#/' + b.dataset.view; });
   const m = $('#bn-more');

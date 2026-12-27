@@ -149,12 +149,16 @@ function monthStats(ym) {
   const late = sessions.reduce((a, s) => a + lateMinutes(s), 0);
   const [y, m] = ym.split('-').map(Number);
   const dim = daysInMonth(ym);
-  let workDays = 0;
-  for (let i = 1; i <= dim; i++) { if (!isWeekend(new Date(y, m - 1, i))) workDays++; }
   const today = new Date();
-  const elapsed = (y === today.getFullYear() && m === today.getMonth() + 1)
-    ? [...Array(today.getDate())].filter((_, i) => !isWeekend(new Date(y, m - 1, i + 1))).length : workDays;
-  const absent = Math.max(0, elapsed - [...days].filter(d => !isWeekend(new Date(d))).length);
+  const isCur = (y === today.getFullYear() && m === today.getMonth() + 1);
+  const lastDay = isCur ? today.getDate() : dim;
+  const presentDays = [...days].filter(d => !isWeekend(new Date(d)));
+  // absences only count from the first day this worker actually appears in the month,
+  // so someone added mid-month is not charged for the days before they joined
+  const startDay = presentDays.length ? Math.min(...presentDays.map(d => Number(d.split('-')[2]))) : 1;
+  let workDays = 0;
+  for (let i = startDay; i <= lastDay; i++) { if (!isWeekend(new Date(y, m - 1, i))) workDays++; }
+  const absent = Math.max(0, workDays - presentDays.length);
   const wage = Number(w?.monthly_wage || 0);
   // advances live in their own table (advances), not in requests
   const advances = (store.advances || []).filter(a => a.worker_id === w?.id
@@ -164,7 +168,7 @@ function monthStats(ym) {
     && String(r.day || r.from_day || r.created_at || '').startsWith(ym))
     .reduce((a, r) => a + Number(r.amount || 0), 0);
   const absentCut = wage ? Math.round((wage / 30) * absent) : 0;
-  return { sessions, days: days.size, mins, late, workDays, elapsed, absent, wage, advances, penalties, absentCut,
+  return { sessions, days: days.size, mins, late, workDays, absent, wage, advances, penalties, absentCut,
     net: Math.max(0, wage - absentCut - advances - penalties) };
 }
 
