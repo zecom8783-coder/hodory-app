@@ -169,7 +169,7 @@ export const fmt = {
     const h = Math.floor(m / 60), mm = m % 60;
     return arNum(h ? `${h}س ${fmt.pad(mm)}د` : `${mm}د`);
   },
-  hours(mins) { return arNum((Math.round((mins / 60) * 10) / 10).toFixed(1)); },
+  hours(mins) { return arNum((Math.round((mins / 60) * 10) / 10).toFixed(1)).replace('.', '\u066B'); },
   money(n) {
     if (n == null || isNaN(n)) return '—';
     return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' ج';
