@@ -148,7 +148,6 @@ export async function loadAll() {
   store.requests = requests || [];
   store.shifts = shifts || [];
   store.punches = punches || [];
-  store.activity = [];
   store.loadedAt = new Date();
 }
 
