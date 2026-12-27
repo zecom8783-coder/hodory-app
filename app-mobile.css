@@ -144,3 +144,14 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);overflow-x:hi
 .dt-stack{display:inline-block;line-height:1.5;white-space:nowrap}
 .view .table-wrap table{min-width:640px}
 @media(max-width:999px){.view .table-wrap table{min-width:620px}}
+
+/* ---- phones: cards instead of tables, never a sideways scroll ---- */
+.req-cards{display:grid;gap:10px;margin-top:12px}
+.req-card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px}
+.req-card .rc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.req-card .rc-line{display:flex;align-items:baseline;gap:8px;margin-top:10px;font-size:14px;flex-wrap:wrap}
+.req-card .rc-reason{margin-top:8px;font-size:13.5px;color:var(--txt-2);line-height:1.7;word-break:break-word}
+.req-card .rc-actions{display:flex;gap:8px;margin-top:12px}
+.req-card .rc-actions .btn{flex:1}
+@media(min-width:1000px){.req-cards{display:none}}
+@media(max-width:999px){.only-wide{display:none!important}}

@@ -497,7 +497,29 @@ export const requests = {
         ${[['pending', 'معلّقة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']]
           .map(([k, t]) => `<button data-tab="${k}" class="${st.tab === k ? 'active' : ''}">${t} (${fmt.num(count(k))})</button>`).join('')}
       </div>
-      <div class="table-wrap" style="margin-top:14px">
+      <div class="req-cards">
+        ${list.length ? list.map(r => {
+            const w = workerById(r.worker_id);
+            const s = REQ_STATUS[r.status || 'pending'] || { t: r.status || '—', c: 'mute' };
+            const period = r.from_day
+              ? (r.to_day && r.to_day !== r.from_day ? `${dt(r.from_day)} ← ${dt(r.to_day)}` : dt(r.from_day))
+              : (r.start_time ? `${esc(r.start_time)} — ${esc(r.end_time || '')}` : '—');
+            const pending = (r.status || 'pending') === 'pending';
+            return `<div class="req-card">
+              <div class="rc-top">
+                <div class="name-cell">${avatar(w?.name)}<div><div>${esc(w?.name || '—')}</div>
+                  <div class="small muted">${w?.code ? 'كود ' + esc(w.code) + ' · ' : ''}${esc(siteName(w?.site_id))}</div></div></div>
+                ${pill(s.t, s.c)}
+              </div>
+              <div class="rc-line"><b>${esc(REQ_KIND[r.kind] || r.kind || 'طلب')}</b><span class="muted small">${period}</span></div>
+              ${r.reason ? `<div class="rc-reason">${esc(r.reason)}</div>` : ''}
+              ${pending ? `<div class="rc-actions">
+                <button class="btn btn-ok btn-sm" data-approve="${r.id}">قبول</button>
+                <button class="btn btn-bad btn-sm" data-reject="${r.id}">رفض</button></div>` : ''}
+            </div>`;
+          }).join('') : emptyState('مفيش طلبات في القسم ده', '📝')}
+      </div>
+      <div class="table-wrap only-wide" style="margin-top:14px">
         ${list.length ? `<table><thead><tr><th>الموظف</th><th>النوع</th><th>المدة</th><th>السبب</th><th>الحالة</th><th></th></tr></thead><tbody>
           ${list.map(r => {
             const w = workerById(r.worker_id);
