@@ -1,6 +1,6 @@
 import { store, sb, fmt, esc, $, $$, toast, modal, drawer, workerName, workerById, siteName,
   buildSessions, lateMinutes, shiftFor, monthKey, daysInMonth, isWeekend, REQ_KIND, REQ_STATUS, CONFIG, setGeminiKey, arNum,
-  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=23';
+  provisionEmployee, workerHasLogin, employeeEmail } from './core.js?v=24';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const dt = s => s ? arNum(String(s).split('-').reverse().join('/')) : '—';
